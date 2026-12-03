@@ -16,6 +16,7 @@ INTEGRAL_MAX = I_TERM_MAX_PCT / KI if KI > 0 else 0.0
 
 CMD_MIN = 0.0
 CMD_MAX = 100.0
+DRY_CMD_PCT = 40.0  # Tuning cycle 1 (Areeb): was 100% (CMD_MAX)
 
 
 def _clamp(value, low, high):
@@ -54,7 +55,7 @@ def control_pump(readings, setpoints, dt, state):
         cmd = CMD_MIN
         integral = 0.0
     elif vwc <= DRY_LIMIT_VWC:
-        cmd = CMD_MAX  
+        cmd = DRY_CMD_PCT
     else:
         p_term = KP * error
 
