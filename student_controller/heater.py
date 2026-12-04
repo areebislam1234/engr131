@@ -34,7 +34,7 @@ def control_heater(readings, setpoints, dt, state) -> float:
     t = readings.temperature_c
     t_setpoint = setpoints.temperature_c
     p = 8.0
-    i = 0.05
+    i = 0.02 # Tuning cycle (Abdu): was 0.05
     d = 2.0
 
     # Calculates previous integral, error, and derivative values
