@@ -1,40 +1,81 @@
-
 # Owner: Max Bartolo
+
+KP = 0.15
+KI = 0.0005
+KD = 0.02
+
+INTEGRAL_LIMIT = 10
+
+STUCK_TICKS = 3
+
+MAX_SENSOR_DEVIATION = 45
+
+
+def _select_co2(primary, backup, state) -> float | None:
+
+    if primary is None:
+        state["co2_primary_last"] = None
+        state["co2_primary_same_count"] = 0
+    else:
+        if primary == state.get("co2_primary_last"):
+            state["co2_primary_same_count"] = state.get("co2_primary_same_count", 0) + 1
+        else:
+            state["co2_primary_same_count"] = 1
+        state["co2_primary_last"] = primary
+
+    primary_stuck = (
+        primary is not None
+        and state["co2_primary_same_count"] > STUCK_TICKS
+    )
+
+    if primary is None and backup is None:
+        return None
+    if backup is None:
+        return primary
+    if primary is None:
+        return backup
+
+    if primary_stuck:
+        return backup
+
+    if abs(backup - primary) >= MAX_SENSOR_DEVIATION:
+        return primary
+
+    return (primary + backup) / 2
 
 
 def control_co2(readings, setpoints, dt, state) -> float:
     from .helpers import _clamp
 
-    primary = readings.co2_ppm_primary
-    backup = readings.co2_ppm_backup
-
-    if primary is not None and backup is not None:
-        co2 = (primary + backup)/2
-    elif primary is not None:
-        co2 = primary
-    elif backup is not None:
-        co2 = backup
-    else:
+    co2 = _select_co2(readings.co2_ppm_primary, readings.co2_ppm_backup, state)
+    if co2 is None:
         return 0.0
 
-    CO2_ON = 800.0
-    CO2_OFF = 850.0
+    target = setpoints.co2_ppm
 
-    co2_enabled = state.get("co2_enabled", 0.0)
+    error = target - co2
 
-    if co2 >= CO2_OFF:
-        co2_enabled = False
-    elif co2 <= CO2_ON:
-        co2_enabled = True
+    integral = state.get("co2_integral", 0.0)
+    integral += error * dt
+    integral = _clamp(integral, -INTEGRAL_LIMIT, INTEGRAL_LIMIT)
 
-    state["co2_enabled"] = co2_enabled
+    previous_error = state.get("co2_previous_error", error)
 
-
-    if co2_enabled:
-        command = 10.0
+    if dt > 0:
+        derivative = (error - previous_error) / dt
     else:
-        command = 0.0
+        derivative = 0.0
 
+    command = (
+        KP * error
+        + KI * integral
+        + KD * derivative
+    )
+
+    command = _clamp(command, 0.0, 100.0)
+
+    state["co2_integral"] = integral
+    state["co2_previous_error"] = error
     state["co2_previous_u"] = command
 
-    return _clamp(command, 0.0, 100.0)
+    return command
