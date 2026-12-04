@@ -42,9 +42,9 @@ def control_leds(readings, setpoints, dt, state) -> float:
     # PAR setpoint from design memo parameters
     v_bound = 175
 
-    # Values specified from our design memo parameters
+    # Values specified from our design memo parameters 0.001
     Kp = 0.02
-    Ki = 0.001
+    Ki = 0.1
     Kd = 0.005
 
 
