@@ -40,12 +40,12 @@ def control_leds(readings, setpoints, dt, state) -> float:
     
 
     # PAR setpoint from design memo parameters
-    v_bound = 250.0
+    v_bound = 175
 
     # Values specified from our design memo parameters
-    Kp = 0.2
-    Ki = 0.01
-    Kd = 0.05
+    Kp = 0.02
+    Ki = 0.001
+    Kd = 0.005
 
 
     error = v_bound - v
@@ -70,4 +70,8 @@ def control_leds(readings, setpoints, dt, state) -> float:
     state["led_previous_integral"] = integral
     state["led_previous_u"] = u
 
-    return _clamp(u, 0.0, 60.0)
+    return _clamp(u, 0.0, 100.0)
+
+    
+
+
